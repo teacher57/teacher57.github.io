@@ -113,8 +113,8 @@ if ($sshd) {
     if ($sshd.Status -ne "Running") { if ($CheckOnly) { Todo "start sshd" } else { Start-Service sshd; Done "sshd started" } }
     else { Skip "sshd running" }
 }
-$rule = Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object {
-    $_.Enabled -eq "True" -and $_.Direction -eq "Inbound" -and ($_ | Get-NetFirewallPortFilter).LocalPort -eq "22" }
+$rule = Get-NetFirewallPortFilter -Protocol TCP -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq "22" } |
+    Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.Enabled -eq "True" -and $_.Direction -eq "Inbound" }
 if ($rule) { Skip "firewall allows port 22" }
 elseif ($CheckOnly) { Todo "open port 22 in the firewall" }
 else { New-NetFirewallRule -Name "sshd-avito" -DisplayName "OpenSSH Server (avito)" -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22 | Out-Null; Done "port 22 open" }
@@ -129,7 +129,7 @@ else {
     New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
     Add-Content -Path $file -Value $PublicKey -Encoding ascii
     icacls.exe $file /inheritance:r | Out-Null
-    icacls.exe $file /grant "SYSTEM:F" /grant "BUILTIN\Administrators:F" | Out-Null
+    icacls.exe $file /grant "*S-1-5-18:F" /grant "*S-1-5-32-544:F" | Out-Null
     Done "admin's Mac key added"
 }
 
